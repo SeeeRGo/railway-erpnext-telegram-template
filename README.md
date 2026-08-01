@@ -46,7 +46,9 @@ docker compose down
 The repository root also contains a self-contained Railway demo image. It runs ERPNext,
 MariaDB and Redis in one container, stores all durable data in the `sites` volume and uses a
 single queue worker. This layout is intended for demonstrations with Railway Serverless;
-the first request after sleep can have a cold start.
+the first request after sleep can briefly return `502` while Gunicorn finishes starting.
+Retry idempotent reads before issuing writes; the Telegram ERP Convex adapter includes this
+cold-start retry.
 
 For this variant, deploy the repository root, mount one volume at
 `/home/frappe/frappe-bench/sites`, expose port `8080`, and use the variables documented for

@@ -1,48 +1,38 @@
 # Railway Template Composer specification
 
-Create a template in **Workspace Settings → Templates → New Template** and add these three
-services from the same public GitHub repository. Set each service's root directory as shown.
+The recommended demo template is the repository-root, single-service variant. It was
+verified on Railway with App Sleeping enabled and keeps ERPNext, MariaDB and Redis data in
+one persistent volume. A production-shaped three-service alternative is documented below.
 
-## 1. MariaDB
+## Recommended: low-cost single-service demo
 
-- Name: `MariaDB`
-- Root directory: `/mariadb`
-- Volume mount: `/var/lib/mysql`
-- Variables:
-  - `MARIADB_ROOT_PASSWORD`: generated secret, 32 characters
-  - `MARIADB_ROOT_HOST`: `%`
-  - `MARIADB_AUTO_UPGRADE`: `1`
-- Private networking only; do not create a public domain.
+The fastest way to create the Community Template is to deploy the repository root once and
+choose **Generate Template** for that project. The Railway CLI equivalent is:
 
-## 2. Redis
+```bash
+railway templates create --project <project-id> --environment production
+```
 
-- Name: `Redis`
-- Root directory: `/redis`
-- Volume mount: `/data`
-- Variables:
-  - `REDIS_PASSWORD`: generated secret, 32 characters
-- Private networking only; do not create a public domain.
+Confirm these settings in Template Composer:
 
-## 3. ERPNext
-
-- Name: `ERPNext`
-- Root directory: `/erpnext`
+- Service name: `ERPNext Demo`
+- Source: this public GitHub repository, branch `main`
+- Root directory: repository root
 - Volume mount: `/home/frappe/frappe-bench/sites`
-- Public networking: generate a Railway domain, target port `8080`
+- Public networking: generated Railway domain, target port `8080`
 - Health check: `/api/method/ping`
 - Health-check timeout: `900` seconds
-- Variables:
+- Restart policy: `On Failure`, maximum 5 restarts
+- App Sleeping / Serverless: enabled
+
+### Variables
 
 | Variable | Template value |
 |---|---|
 | `PORT` | `8080` |
 | `SITE_NAME` | `frontend` |
-| `DB_HOST` | `${{MariaDB.RAILWAY_PRIVATE_DOMAIN}}` |
-| `DB_PORT` | `3306` |
-| `DB_ROOT_PASSWORD` | `${{MariaDB.MARIADB_ROOT_PASSWORD}}` |
-| `REDIS_HOST` | `${{Redis.RAILWAY_PRIVATE_DOMAIN}}` |
-| `REDIS_PORT` | `6379` |
-| `REDIS_PASSWORD` | `${{Redis.REDIS_PASSWORD}}` |
+| `DB_ROOT_PASSWORD` | generated secret, 32 hex characters |
+| `REDIS_PASSWORD` | generated secret, 32 hex characters |
 | `ERPNEXT_ADMIN_PASSWORD` | generated secret, 24 characters |
 | `ERPNEXT_API_USER` | `integration@example.com` |
 | `ERPNEXT_API_KEY` | generated secret, 24 hex characters |
@@ -54,21 +44,45 @@ services from the same public GitHub repository. Set each service's root directo
 | `ERPNEXT_TIMEZONE` | `Europe/Samara` |
 | `ERPNEXT_PROJECTS` | `Общие задачи,Операции,Продажи,Маркетинг` |
 
-Do not set `RAILWAY_RUN_UID`: the image intentionally starts as root to fix Railway volume
-ownership. Bootstrap, Gunicorn, workers, scheduler, WebSocket and Nginx workers then run as
-the unprivileged `frappe` user; only Supervisor and the Nginx master retain control privileges.
+Do not set `RAILWAY_RUN_UID`: the container starts as root only long enough to initialize
+embedded services and fix Railway volume ownership. Application processes run as their
+unprivileged users.
 
-Use Railway's alphanumeric/hex generator for keys and passwords. Avoid punctuation in the
-Redis password because it is embedded in Redis URLs.
+The first deployment can take 5–10 minutes. A sleeping demo can briefly return `502` while
+Gunicorn starts; clients should retry idempotent reads before writing. The Telegram ERP
+Convex adapter does this automatically.
+
+## Alternative: production-shaped three-service stack
+
+For independently scalable infrastructure, add three services from the same repository:
+
+1. `MariaDB`, root directory `/mariadb`, volume `/var/lib/mysql`, private networking.
+2. `Redis`, root directory `/redis`, volume `/data`, private networking.
+3. `ERPNext`, root directory `/erpnext`, volume `/home/frappe/frappe-bench/sites`, public
+   domain on port `8080`.
+
+Use the same ERPNext variables as above, plus these service references:
+
+| Variable | Template value |
+|---|---|
+| `DB_HOST` | `${{MariaDB.RAILWAY_PRIVATE_DOMAIN}}` |
+| `DB_PORT` | `3306` |
+| `DB_ROOT_PASSWORD` | `${{MariaDB.MARIADB_ROOT_PASSWORD}}` |
+| `REDIS_HOST` | `${{Redis.RAILWAY_PRIVATE_DOMAIN}}` |
+| `REDIS_PORT` | `6379` |
+| `REDIS_PASSWORD` | `${{Redis.REDIS_PASSWORD}}` |
+
+MariaDB needs `MARIADB_ROOT_PASSWORD` (generated), `MARIADB_ROOT_HOST=%` and
+`MARIADB_AUTO_UPGRADE=1`. Redis needs a generated `REDIS_PASSWORD`. Keep both private.
 
 ## Template metadata
 
 - Title: `ERPNext for Telegram ERP`
-- Description: `A persistent ERPNext v16 demo with MariaDB, Redis, workers, scheduler and an auto-configured API user for Convex integrations.`
+- Description: `Persistent ERPNext v16 with an auto-configured API user for Convex and Telegram integrations; includes a Serverless demo layout.`
 - Category: `Admin & Backoffice`
 - Tags: `erpnext`, `frappe`, `mariadb`, `redis`, `convex`, `telegram`
-- Readme: use `/README.md`
+- Readme: `/README.md`
 
-Before publishing, deploy the template once, wait until `/api/method/ping` returns HTTP 200,
-sign in with the generated administrator password, and create a Task through the integration
-API. Publishing the template does not make generated secrets visible to other deployers.
+Before publishing, wait until `/api/method/ping` returns HTTP 200, sign in with the generated
+administrator password, and create a Task through the integration API. Never copy live
+passwords or API secrets into public template defaults; use Railway's secret generators.
