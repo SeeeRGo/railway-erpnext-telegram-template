@@ -25,6 +25,10 @@ mkdir -p "$DATA_DIR/mysql" "$DATA_DIR/redis" "$bench_dir/logs" /run/mysqld
 chown frappe:frappe "$bench_dir/sites"
 find "$bench_dir/sites" -mindepth 1 -maxdepth 1 ! -name .railway-data \
   -exec chown -R frappe:frappe {} +
+if [[ ! -f "$bench_dir/sites/common_site_config.json" ]]; then
+  printf '{}\n' > "$bench_dir/sites/common_site_config.json"
+fi
+chown frappe:frappe "$bench_dir/sites/common_site_config.json"
 chown -R mysql:mysql "$DATA_DIR/mysql" /run/mysqld
 chown -R redis:redis "$DATA_DIR/redis"
 chown -R frappe:frappe "$bench_dir/logs"
