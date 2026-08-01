@@ -22,6 +22,9 @@ for variable_name in "${required_variables[@]}"; do
 done
 
 mkdir -p "$DATA_DIR/mysql" "$DATA_DIR/redis" "$bench_dir/logs" /run/mysqld
+chown frappe:frappe "$bench_dir/sites"
+find "$bench_dir/sites" -mindepth 1 -maxdepth 1 ! -name .railway-data \
+  -exec chown -R frappe:frappe {} +
 chown -R mysql:mysql "$DATA_DIR/mysql" /run/mysqld
 chown -R redis:redis "$DATA_DIR/redis"
 chown -R frappe:frappe "$bench_dir/logs"
