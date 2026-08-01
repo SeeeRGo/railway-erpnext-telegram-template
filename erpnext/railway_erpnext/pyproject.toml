@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "railway-erpnext"
+version = "0.1.0"
+description = "Automatic ERPNext bootstrap for the Telegram ERP Railway template"
+requires-python = ">=3.14"
+
+[tool.setuptools.packages.find]
+include = ["railway_erpnext*"]
+

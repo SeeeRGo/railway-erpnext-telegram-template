@@ -1,0 +1,79 @@
+name: telegram-erp-railway-template
+
+services:
+  mariadb:
+    build: ./mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-local_demo_db_password}
+      MARIADB_ROOT_HOST: "%"
+      MARIADB_AUTO_UPGRADE: "1"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mariadb-admin ping -h 127.0.0.1 -uroot -p"$$MARIADB_ROOT_PASSWORD" --silent
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - mariadb-data:/var/lib/mysql
+
+  redis:
+    build: ./redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_demo_redis_password}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - redis-data:/data
+
+  erpnext:
+    build:
+      context: ./erpnext
+      args:
+        ERPNEXT_VERSION: v16.30.0
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      SITE_NAME: frontend
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-local_demo_db_password}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_demo_redis_password}
+      ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD:-railway-demo-admin}
+      ERPNEXT_API_USER: integration@example.com
+      ERPNEXT_API_KEY: ${ERPNEXT_API_KEY:-local_demo_api_key}
+      ERPNEXT_API_SECRET: ${ERPNEXT_API_SECRET:-local_demo_api_secret}
+      ERPNEXT_COMPANY: ERPilot Demo
+      ERPNEXT_COMPANY_ABBR: EPD
+      ERPNEXT_COUNTRY: Russian Federation
+      ERPNEXT_CURRENCY: RUB
+      ERPNEXT_TIMEZONE: Europe/Samara
+      ERPNEXT_PROJECTS: Общие задачи,Операции,Продажи,Маркетинг
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8080/api/method/ping >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 90
+      start_period: 30s
+    ports:
+      - "18080:8080"
+    volumes:
+      - erpnext-sites:/home/frappe/frappe-bench/sites
+
+volumes:
+  mariadb-data:
+  redis-data:
+  erpnext-sites:
