@@ -41,6 +41,18 @@ Stop the stack without deleting its data:
 docker compose down
 ```
 
+## Low-cost single-service demo
+
+The repository root also contains a self-contained Railway demo image. It runs ERPNext,
+MariaDB and Redis in one container, stores all durable data in the `sites` volume and uses a
+single queue worker. This layout is intended for demonstrations with Railway Serverless;
+the first request after sleep can have a cold start.
+
+For this variant, deploy the repository root, mount one volume at
+`/home/frappe/frappe-bench/sites`, expose port `8080`, and use the variables documented for
+the ERPNext service below. The root `railway.json` supplies the health check and restart
+policy.
+
 ## Railway Community Template
 
 Railway templates are assembled in the Template Composer rather than imported from a

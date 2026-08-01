@@ -1,0 +1,12 @@
+[mariadb]
+character-set-client-handshake = FALSE
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+skip-name-resolve = 1
+performance-schema = OFF
+innodb-buffer-pool-size = 64M
+innodb-log-file-size = 32M
+max-connections = 50
+
+[client]
+default-character-set = utf8mb4
